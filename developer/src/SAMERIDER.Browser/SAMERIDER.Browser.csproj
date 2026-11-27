@@ -4,8 +4,8 @@
     <TargetFramework>net8.0-browser</TargetFramework>
     <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
     <AssemblyName>SAMERIDER.Browser</AssemblyName>
-    <Version>1.09</Version>
-    <InformationalVersion>1.09</InformationalVersion>
+    <Version>1.10</Version>
+    <InformationalVersion>1.10</InformationalVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>

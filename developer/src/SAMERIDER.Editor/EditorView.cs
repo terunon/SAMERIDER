@@ -23,7 +23,7 @@ namespace SAMERIDER.Editor;
 
 public sealed partial class EditorView : UserControl, IEditorDialogPresenter
 {
-    private const string ProductName = "SAMERIDER v1.09: Same-sized Raster Image Divider, Editor and Recomposer";
+    private const string ProductName = "SAMERIDER v1.10: Same-sized Raster Image Divider, Editor and Recomposer";
     private const int MAX_UI_SOURCE_DIMENSION = 1024;
     private const int MAX_UI_SOURCE_PIXELS = 4_000_000;
     private const int MAX_CELL_PREVIEW_DIMENSION = 512;
@@ -160,7 +160,7 @@ public sealed partial class EditorView : UserControl, IEditorDialogPresenter
     private double _scrollbarDragThumbStart;
     private readonly TextBlock _offsetReadout = new()
     {
-        Text = "X +0, Y +0", FontSize = 13, FontWeight = FontWeight.SemiBold,
+        Text = "X +0, Y +0, +0°", FontSize = 13, FontWeight = FontWeight.SemiBold,
         Foreground = Brush.Parse("#FDE68A"), HorizontalAlignment = HorizontalAlignment.Center,
         VerticalAlignment = VerticalAlignment.Center,
         IsHitTestVisible = false
@@ -454,7 +454,7 @@ public sealed partial class EditorView : UserControl, IEditorDialogPresenter
         EditorToolTip.SetTip(overlayControl, "前後のセルまたは選択中セルを重ねて表示");
         var brand = new StackPanel { Spacing = 2, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 4, 2) };
         brand.Children.Add(_brandLogo);
-        brand.Children.Add(new TextBlock { Text = "SAMERIDER v1.09", FontSize = 15, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Right });
+        brand.Children.Add(new TextBlock { Text = "SAMERIDER v1.10", FontSize = 15, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Right });
         var brandTagline = new TextBlock
         {
             Text = "Same-sized Raster Image Divider, Editor and Recomposer", FontSize = 13,
@@ -465,7 +465,9 @@ public sealed partial class EditorView : UserControl, IEditorDialogPresenter
         previewHost.Children.Add(previewPanel);
         var bottomTools = new Grid { ColumnDefinitions = ColumnDefinitions.Parse("Auto,*"), RowDefinitions = RowDefinitions.Parse("Auto,Auto"), VerticalAlignment = VerticalAlignment.Bottom };
         var offsetPad = BuildOffsetPad();
-        offsetPad.HorizontalAlignment = HorizontalAlignment.Center;
+        // Keep the pad anchored to the left; centering it in the readout's
+        // content-sized column made it shift as the displayed numbers changed.
+        offsetPad.HorizontalAlignment = HorizontalAlignment.Left;
         var offsetTools = new StackPanel
         {
             Spacing = 6, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom
@@ -622,6 +624,8 @@ public sealed partial class EditorView : UserControl, IEditorDialogPresenter
             VerticalAlignment = VerticalAlignment.Top
         };
         AddOffsetButton(pad, "↑", 0, 1, 0, -1);
+        AddRotationButton(pad, "↺", 0, 0, -1);
+        AddRotationButton(pad, "↻", 0, 2, 1);
         AddOffsetButton(pad, "←", 1, 0, -1, 0);
         var resetButton = new Button
         {
@@ -645,18 +649,41 @@ public sealed partial class EditorView : UserControl, IEditorDialogPresenter
 
     private void AddOffsetButton(Grid pad, string label, int row, int column, int dx, int dy)
     {
-        var button = new Button
+        var button = new RepeatButton
         {
             Content = label,
             Width = 32,
             Height = 30,
+            Delay = 750,
+            Interval = 100,
             Padding = new Thickness(0),
             HorizontalContentAlignment = HorizontalAlignment.Center,
             VerticalContentAlignment = VerticalAlignment.Center,
             Focusable = false
         };
-        EditorToolTip.SetTip(button, $"選択セルを{label}へ1px移動");
+        EditorToolTip.SetTip(button, $"選択セルを{label}へ1px移動（0.75秒長押しで連続入力）");
         button.Click += (_, _) => NudgeSelectedCellOffset(dx, dy);
+        Grid.SetRow(button, row);
+        Grid.SetColumn(button, column);
+        pad.Children.Add(button);
+    }
+
+    private void AddRotationButton(Grid pad, string label, int row, int column, int direction)
+    {
+        var button = new RepeatButton
+        {
+            Content = label,
+            Width = 32,
+            Height = 30,
+            Delay = 750,
+            Interval = 100,
+            Padding = new Thickness(0),
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            Focusable = false
+        };
+        EditorToolTip.SetTip(button, $"選択セルを中心に{(direction > 0 ? "右" : "左")}回りに1°回転（0.75秒長押しで連続入力）");
+        button.Click += (_, _) => RotateSelectedCells(direction);
         Grid.SetRow(button, row);
         Grid.SetColumn(button, column);
         pad.Children.Add(button);
@@ -2287,6 +2314,7 @@ public sealed partial class EditorView : UserControl, IEditorDialogPresenter
             SourceClipRect = cell.SourceClipRect,
             OffsetX = cell.OffsetX,
             OffsetY = cell.OffsetY,
+            RotationDegrees = cell.RotationDegrees,
             Hue = cell.Hue, Saturation = cell.Saturation, Brightness = cell.Brightness, Contrast = cell.Contrast,
             ColorInversions = cell.ColorInversions,
             DisplayName = cell.DisplayName
@@ -2351,6 +2379,7 @@ public sealed partial class EditorView : UserControl, IEditorDialogPresenter
                 SourceClipRect = cell.SourceClipRect,
                 OffsetX = cell.OffsetX,
                 OffsetY = cell.OffsetY,
+                RotationDegrees = cell.RotationDegrees,
                 Hue = cell.Hue, Saturation = cell.Saturation, Brightness = cell.Brightness, Contrast = cell.Contrast,
                 ColorInversions = cell.ColorInversions,
                 DisplayName = cell.DisplayName
@@ -2505,6 +2534,7 @@ public sealed partial class EditorView : UserControl, IEditorDialogPresenter
                     cell.SourceClipRect = null;
                     cell.OffsetX = 0;
                     cell.OffsetY = 0;
+                    cell.RotationDegrees = 0;
                 }
             }
             _project.Assets.Add(new SpriteAsset { RelativePath = relativePath, Width = _project.CellWidth, Height = _project.CellHeight });
@@ -2889,7 +2919,7 @@ public sealed partial class EditorView : UserControl, IEditorDialogPresenter
         _previewCrosshairPinned = false;
         _previewCrosshairOverlay.IsVisible = false;
         var current = FindCell(_selectedX, _selectedY);
-        _offsetReadout.Text = $"X {FormatOffset(current?.OffsetX ?? 0)}, Y {FormatOffset(current?.OffsetY ?? 0)}";
+        _offsetReadout.Text = $"X {FormatOffset(current?.OffsetX ?? 0)}, Y {FormatOffset(current?.OffsetY ?? 0)}, {FormatOffset(NormalizeRotationDegrees(current?.RotationDegrees ?? 0))}°";
         SetImage(_preview, CreateBitmap(RenderSelectedCellForUI(current)));
         _noImageLabel.IsVisible = current is null;
         RefreshOverlayPreview();
@@ -2902,7 +2932,7 @@ public sealed partial class EditorView : UserControl, IEditorDialogPresenter
         _previewCrosshairPinned = false;
         _previewCrosshairOverlay.IsVisible = false;
         var current = FindCell(_selectedX, _selectedY);
-        _offsetReadout.Text = $"X {FormatOffset(current?.OffsetX ?? 0)}, Y {FormatOffset(current?.OffsetY ?? 0)}";
+        _offsetReadout.Text = $"X {FormatOffset(current?.OffsetX ?? 0)}, Y {FormatOffset(current?.OffsetY ?? 0)}, {FormatOffset(NormalizeRotationDegrees(current?.RotationDegrees ?? 0))}°";
         SetImage(_preview, CreateBitmap(RenderSelectedCellForUI(current)));
         _noImageLabel.IsVisible = current is null;
         RefreshOverlayPreview();
@@ -3025,7 +3055,7 @@ public sealed partial class EditorView : UserControl, IEditorDialogPresenter
     private OverlayCellCacheKey CreateOverlayCellCacheKey(SpriteCell cell, SKColor tint) => new(
         cell.X, cell.Y, cell.AssetPath,
         cell.SourceRect.X, cell.SourceRect.Y, cell.SourceRect.Width, cell.SourceRect.Height,
-        cell.OffsetX, cell.OffsetY, cell.Hue, cell.Saturation, cell.Brightness, cell.Contrast, cell.ColorInversions,
+        cell.OffsetX, cell.OffsetY, cell.RotationDegrees, cell.Hue, cell.Saturation, cell.Brightness, cell.Contrast, cell.ColorInversions,
         // Cell size changes alter the thumbnail dimensions even when the cell
         // metadata itself remains unchanged.
         _project.CellWidth, _project.CellHeight,
@@ -3427,6 +3457,34 @@ public sealed partial class EditorView : UserControl, IEditorDialogPresenter
         RefreshCurrentPreview();
     }
 
+    private void RotateSelectedCells(int direction)
+    {
+        if (direction is not (-1 or 1)) throw new ArgumentOutOfRangeException(nameof(direction));
+        var cells = _project.Cells.Where(cell => _selectedCells.Contains((cell.X, cell.Y))).ToArray();
+        if (cells.Length == 0) return;
+        var now = DateTime.UtcNow;
+        var rotationAction = direction > 0 ? Key.Add : Key.Subtract;
+        var sameBurst = _lastOffsetKey == rotationAction && _lastOffsetCell == (_selectedX, _selectedY) &&
+            now - _lastOffsetTime < TimeSpan.FromMilliseconds(450);
+        if (!sameBurst) PushUndo();
+        _lastOffsetKey = rotationAction;
+        _lastOffsetCell = (_selectedX, _selectedY);
+        _lastOffsetTime = now;
+        foreach (var cell in cells)
+            cell.RotationDegrees = NormalizeRotationDegrees(NormalizeRotationDegrees(cell.RotationDegrees) + direction);
+        MarkDirty();
+        foreach (var cell in cells) RefreshCellVisual((cell.X, cell.Y));
+        RefreshCurrentPreview();
+    }
+
+    private static int NormalizeRotationDegrees(int degrees)
+    {
+        var normalized = degrees % 360;
+        if (normalized > 180) normalized -= 360;
+        else if (normalized < -180) normalized += 360;
+        return normalized;
+    }
+
     private void SelectAllCells()
     {
         _selectedCells.Clear();
@@ -3463,10 +3521,11 @@ public sealed partial class EditorView : UserControl, IEditorDialogPresenter
     private void ResetSelectedCellOffset()
     {
         var cell = FindCell(_selectedX, _selectedY);
-        if (cell is null || (cell.OffsetX == 0 && cell.OffsetY == 0)) return;
+        if (cell is null || (cell.OffsetX == 0 && cell.OffsetY == 0 && cell.RotationDegrees == 0)) return;
         PushUndo();
         cell.OffsetX = 0;
         cell.OffsetY = 0;
+        cell.RotationDegrees = 0;
         MarkDirty();
         RefreshCellVisual((_selectedX, _selectedY));
         RefreshCurrentPreview();
@@ -3683,7 +3742,7 @@ public sealed partial class EditorView : UserControl, IEditorDialogPresenter
     private readonly record struct OverlayCellCacheKey(
         int X, int Y, string AssetPath,
         int SourceX, int SourceY, int SourceWidth, int SourceHeight,
-        int OffsetX, int OffsetY, float Hue, float Saturation, float Brightness, float Contrast, ColorInversion Inversions,
+        int OffsetX, int OffsetY, int RotationDegrees, float Hue, float Saturation, float Brightness, float Contrast, ColorInversion Inversions,
         int CellWidth, int CellHeight,
         byte TintRed, byte TintGreen, byte TintBlue);
 

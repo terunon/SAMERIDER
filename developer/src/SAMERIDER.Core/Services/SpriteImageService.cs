@@ -997,6 +997,12 @@ public static class SpriteImageService
         var destination = new SKRect(destinationLeft, destinationTop,
             destinationLeft + (sourceRight - sourceLeft) * cellScaleX * scale,
             destinationTop + (sourceBottom - sourceTop) * cellScaleY * scale);
+        canvas.Save();
+        canvas.ClipRect(new SKRect(originX, originY,
+            originX + project.CellWidth * scale, originY + project.CellHeight * scale));
+        if (cell.RotationDegrees != 0)
+            canvas.RotateDegrees(cell.RotationDegrees, originX + project.CellWidth * scale * 0.5f,
+                originY + project.CellHeight * scale * 0.5f);
         using var filter = cell.HasColorAdjustment
             ? CellEditService.CreateColorFilter(cell.Hue, cell.Saturation, cell.Brightness, cell.Contrast, cell.ColorInversions) : null;
         // Apply overlay tint inside Skia. GetPixel/SetPixel here used to cross the native boundary twice per pixel.
@@ -1012,6 +1018,7 @@ public static class SpriteImageService
         paint.ColorFilter = composedFilter ?? tintFilter ?? filter;
         canvas.DrawImage(source, sourceBounds, destination, new SKSamplingOptions(SKFilterMode.Nearest), paint);
         paint.ColorFilter = null;
+        canvas.Restore();
     }
 
     private static (double X, double Y) GetAnchorPosition(ResizeAnchor anchor) => anchor switch

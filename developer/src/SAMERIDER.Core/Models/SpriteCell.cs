@@ -11,6 +11,7 @@ public sealed class SpriteCell
     public PixelRect? SourceClipRect { get; set; }
     public int OffsetX { get; set; }
     public int OffsetY { get; set; }
+    public int RotationDegrees { get; set; }
     public float Hue { get; set; }
     public float Saturation { get; set; }
     public float Brightness { get; set; }

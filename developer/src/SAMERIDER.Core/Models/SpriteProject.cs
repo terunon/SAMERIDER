@@ -55,6 +55,7 @@ public sealed class SpriteProject
                 : null,
             OffsetX = cell.OffsetX,
             OffsetY = cell.OffsetY,
+            RotationDegrees = cell.RotationDegrees,
             Hue = cell.Hue, Saturation = cell.Saturation, Brightness = cell.Brightness, Contrast = cell.Contrast,
             ColorInversions = cell.ColorInversions,
             DisplayName = cell.DisplayName

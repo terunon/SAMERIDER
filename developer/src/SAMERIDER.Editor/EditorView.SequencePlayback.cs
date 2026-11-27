@@ -105,7 +105,7 @@ public sealed partial class EditorView
                 _noImageLabel.IsVisible = false;
                 _previewX.Text = (frame.Position.X + 1).ToString();
                 _previewY.Text = (frame.Position.Y + 1).ToString();
-                _offsetReadout.Text = $"X {FormatOffset(frame.Cell?.OffsetX ?? 0)}, Y {FormatOffset(frame.Cell?.OffsetY ?? 0)}";
+                _offsetReadout.Text = $"X {FormatOffset(frame.Cell?.OffsetX ?? 0)}, Y {FormatOffset(frame.Cell?.OffsetY ?? 0)}, {FormatOffset(NormalizeRotationDegrees(frame.Cell?.RotationDegrees ?? 0))}°";
                 var remaining = SpriteSequenceService.FrameDuration - clock.Elapsed;
                 if (remaining > TimeSpan.Zero) await Task.Delay(remaining, token);
             }
