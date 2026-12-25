@@ -692,7 +692,7 @@ internal static class Dialogs
         };
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(16, 4, 16, 8), IsVisible = false };
         var ok = CenteredButton("OK", 100, isDefault: true);
-        var previewCanvas = new Canvas { ClipToBounds = true, Background = Brush.Parse("#20262E") };
+        var previewCanvas = new Canvas { ClipToBounds = true, Background = Brush.Parse("#3A4654") };
         var previewFrame = new Border
         {
             BorderBrush = Brush.Parse("#606A78"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4),
@@ -711,14 +711,8 @@ internal static class Dialogs
             BorderBrush = Brush.Parse("#AAB4C0"), BorderThickness = new Thickness(1), Background = Brushes.Transparent,
             IsHitTestVisible = false
         };
-        var currentCellBackground = new Rectangle
-        {
-            Fill = Brush.Parse("#3A4654"), Stroke = Brush.Parse("#8290A0"), StrokeThickness = 1,
-            IsHitTestVisible = false
-        };
         var sampleView = new Image { Source = sampleImage, Stretch = Stretch.Fill, IsHitTestVisible = false };
         var effectCanvas = new Canvas { IsHitTestVisible = false };
-        previewCanvas.Children.Add(currentCellBackground);
         previewCanvas.Children.Add(sampleView);
         previewCanvas.Children.Add(effectCanvas);
         previewCanvas.Children.Add(targetOutline);
@@ -815,27 +809,21 @@ internal static class Dialogs
             var isAddingY = targetHeight > currentCellHeight;
             var oldBounds = new Rect(isAddingX ? -deltaX : 0, isAddingY ? -deltaY : 0, currentCellWidth, currentCellHeight);
             var newBounds = new Rect(isAddingX ? 0 : deltaX, isAddingY ? 0 : deltaY, targetWidth, targetHeight);
-            const double originX = 0;
-            const double originY = 0;
-            var extentWidth = Math.Max(currentCellWidth, targetWidth);
-            var extentHeight = Math.Max(currentCellHeight, targetHeight);
-            var scale = Math.Min(420d / extentWidth, 250d / extentHeight);
+            var originX = newBounds.Left;
+            var originY = newBounds.Top;
+            var scale = Math.Min(420d / targetWidth, 250d / targetHeight);
             if (!double.IsFinite(scale) || scale <= 0) return;
 
-            var canvasWidth = extentWidth * scale;
-            var canvasHeight = extentHeight * scale;
+            var canvasWidth = targetWidth * scale;
+            var canvasHeight = targetHeight * scale;
             previewCanvas.Width = canvasWidth;
             previewCanvas.Height = canvasHeight;
             previewFrame.Width = canvasWidth + 2;
             previewFrame.Height = canvasHeight + 2;
-            currentCellBackground.Width = oldBounds.Width * scale;
-            currentCellBackground.Height = oldBounds.Height * scale;
-            Canvas.SetLeft(currentCellBackground, oldBounds.Left * scale);
-            Canvas.SetTop(currentCellBackground, oldBounds.Top * scale);
             sampleView.Width = oldBounds.Width * scale;
             sampleView.Height = oldBounds.Height * scale;
-            Canvas.SetLeft(sampleView, oldBounds.Left * scale);
-            Canvas.SetTop(sampleView, oldBounds.Top * scale);
+            Canvas.SetLeft(sampleView, (oldBounds.Left - originX) * scale);
+            Canvas.SetTop(sampleView, (oldBounds.Top - originY) * scale);
 
             effectCanvas.Width = canvasWidth;
             effectCanvas.Height = canvasHeight;
@@ -845,17 +833,13 @@ internal static class Dialogs
 
             targetOutline.Width = targetWidth * scale;
             targetOutline.Height = targetHeight * scale;
-            Canvas.SetLeft(targetOutline, (newBounds.Left - originX) * scale);
-            Canvas.SetTop(targetOutline, (newBounds.Top - originY) * scale);
+            Canvas.SetLeft(targetOutline, 0);
+            Canvas.SetTop(targetOutline, 0);
 
-            var anchorFrameLeft = isAddingX ? newBounds.Left : oldBounds.Left;
-            var anchorFrameTop = isAddingY ? newBounds.Top : oldBounds.Top;
-            var anchorFrameWidth = (isAddingX ? targetWidth : currentCellWidth) * scale;
-            var anchorFrameHeight = (isAddingY ? targetHeight : currentCellHeight) * scale;
-            anchorGrid.Width = anchorFrameWidth;
-            anchorGrid.Height = anchorFrameHeight;
-            Canvas.SetLeft(anchorGrid, (anchorFrameLeft - originX) * scale);
-            Canvas.SetTop(anchorGrid, (anchorFrameTop - originY) * scale);
+            anchorGrid.Width = canvasWidth;
+            anchorGrid.Height = canvasHeight;
+            Canvas.SetLeft(anchorGrid, 0);
+            Canvas.SetTop(anchorGrid, 0);
             foreach (var (_, button) in previewButtons)
             {
                 button.Width = Math.Min(70, Math.Max(32, anchorGrid.Width / 3 - 4));
@@ -1080,7 +1064,7 @@ internal static class Dialogs
         {
             Children =
             {
-                new TextBlock { Text = "セルサイズを指定しトリミングの基準点を選んでください", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(16, 16, 16, 4) },
+                new TextBlock { Text = "セルサイズとトリミングの基準点を選んでください。プレビュー枠内が変更後のセルです。", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(16, 16, 16, 4) },
                 trimSettings, trimAmountLabel, sizeInputs, previewFrame, status, actionButtons
             }
         };
