@@ -651,8 +651,9 @@ internal static class Dialogs
     }
 
     public static async Task<(ResizeAnchor Anchor, int CellWidth, int CellHeight)?> PickResizeSettingsAsync(
-        Control owner, Bitmap sampleImage, int currentCellWidth, int currentCellHeight, int initialCellWidth, int initialCellHeight,
-        int columns, int rows, ResizeAnchor initialAnchor, Func<int, CancellationToken, Task<SAMERIDER.Core.Models.PixelRect?>> findCommonOpaqueBoundsAsync)
+        Control owner, int currentCellWidth, int currentCellHeight, int initialCellWidth, int initialCellHeight,
+        int columns, int rows, ResizeAnchor initialAnchor, Func<int, int, ResizeAnchor, Bitmap> renderSampleCell,
+        Func<int, CancellationToken, Task<SAMERIDER.Core.Models.PixelRect?>> findCommonOpaqueBoundsAsync)
     {
         var window = new EditorDialogWindow { Title = "セルサイズの変更", Width = 560, SizeToContent = SizeToContent.Height, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterOwner };
         var widthInput = new TextBox { Text = initialCellWidth.ToString(), Width = 76, HorizontalContentAlignment = HorizontalAlignment.Center };
@@ -711,13 +712,12 @@ internal static class Dialogs
             BorderBrush = Brush.Parse("#AAB4C0"), BorderThickness = new Thickness(1), Background = Brushes.Transparent,
             IsHitTestVisible = false
         };
-        var sampleView = new Image { Source = sampleImage, Stretch = Stretch.Fill, IsHitTestVisible = false };
+        var sampleView = new Image { Stretch = Stretch.Fill, IsHitTestVisible = false };
         var effectCanvas = new Canvas { IsHitTestVisible = false };
         previewCanvas.Children.Add(sampleView);
         previewCanvas.Children.Add(effectCanvas);
         previewCanvas.Children.Add(targetOutline);
         previewCanvas.Children.Add(anchorGrid);
-        var cropFill = Brush.Parse("#809AA0AA");
         var addedFill = Brush.Parse("#804094FF");
 
         void UpdateAnchorButtonStyles()
@@ -816,19 +816,22 @@ internal static class Dialogs
 
             var canvasWidth = targetWidth * scale;
             var canvasHeight = targetHeight * scale;
+            var nextSampleImage = renderSampleCell(targetWidth, targetHeight, previewAnchor);
+            var previousSampleImage = sampleView.Source as Bitmap;
+            sampleView.Source = nextSampleImage;
+            previousSampleImage?.Dispose();
             previewCanvas.Width = canvasWidth;
             previewCanvas.Height = canvasHeight;
             previewFrame.Width = canvasWidth + 2;
             previewFrame.Height = canvasHeight + 2;
-            sampleView.Width = oldBounds.Width * scale;
-            sampleView.Height = oldBounds.Height * scale;
-            Canvas.SetLeft(sampleView, (oldBounds.Left - originX) * scale);
-            Canvas.SetTop(sampleView, (oldBounds.Top - originY) * scale);
+            sampleView.Width = canvasWidth;
+            sampleView.Height = canvasHeight;
+            Canvas.SetLeft(sampleView, 0);
+            Canvas.SetTop(sampleView, 0);
 
             effectCanvas.Width = canvasWidth;
             effectCanvas.Height = canvasHeight;
             effectCanvas.Children.Clear();
-            AddDifference(effectCanvas, oldBounds, newBounds, scale, originX, originY, cropFill);
             AddDifference(effectCanvas, newBounds, oldBounds, scale, originX, originY, addedFill);
 
             targetOutline.Width = targetWidth * scale;
@@ -856,6 +859,7 @@ internal static class Dialogs
             isWindowClosed = true;
             transparentAnalysisCancellation?.Cancel();
             transparentAnalysisCancellation?.Dispose();
+            (sampleView.Source as Bitmap)?.Dispose();
         };
 
         async Task ApplyTransparentTrimAsync(ResizeAnchor anchor)
@@ -962,7 +966,7 @@ internal static class Dialogs
                 return pointer.X >= left && pointer.X < left + rectangle.Width &&
                     pointer.Y >= top && pointer.Y < top + rectangle.Height;
             });
-            EditorToolTip.SetTip(previewCanvas, tip is null ? null : ReferenceEquals(tip.Fill, cropFill) ? "削られる領域" : "追加される領域");
+            EditorToolTip.SetTip(previewCanvas, tip is null ? null : "追加される領域");
         };
         previewCanvas.PointerExited += (_, _) => EditorToolTip.SetTip(previewCanvas, null);
 

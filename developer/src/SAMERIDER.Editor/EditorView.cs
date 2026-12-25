@@ -1175,12 +1175,21 @@ public sealed partial class EditorView : UserControl, IEditorDialogPresenter
             if ((sizeChanged || suggestedResize is not null) && _project.Cells.Count > 0)
             {
                 var sampleCell = _project.Cells.OrderBy(cell => cell.Y).ThenBy(cell => cell.X).First();
-                using var sampleImage = CreateBitmap(RenderCellThumbnailForUI(sampleCell, 120));
                 var projectToAnalyze = _project.DeepClone();
+                var sampleSource = GetSourceBitmap(sampleCell) ?? throw new InvalidOperationException($"画像の読み込みに失敗しました: {sampleCell.AssetPath}");
+                Bitmap RenderResizedSample(int targetWidth, int targetHeight, ResizeAnchor resizeAnchor)
+                {
+                    var previewProject = projectToAnalyze.DeepClone();
+                    SpriteImageService.ResizeCells(previewProject, targetWidth, targetHeight, resizeAnchor);
+                    var previewCell = previewProject.Cells.First(cell => cell.X == sampleCell.X && cell.Y == sampleCell.Y);
+                    return CreateBitmap(SpriteImageService.RenderCellThumbnail(previewProject, previewCell, sampleSource.Bitmap, 420,
+                        sampleSource.ScaleX, sampleSource.ScaleY));
+                }
                 var projectDirectory = _projectDirectory;
                 var resizeSettings = await Dialogs.PickResizeSettingsAsync(
-                    this, sampleImage, _project.CellWidth, _project.CellHeight, width, height, _project.Columns, _project.Rows,
+                    this, _project.CellWidth, _project.CellHeight, width, height, _project.Columns, _project.Rows,
                     suggestedResize?.Anchor ?? ResizeAnchor.Bottom,
+                    RenderResizedSample,
                     (alphaThreshold, cancellationToken) => Task.Run(
                         () => SpriteImageService.FindCommonOpaqueBounds(projectToAnalyze, projectDirectory, alphaThreshold, cancellationToken), cancellationToken));
                 if (resizeSettings is null) { SyncFields(); return; }
