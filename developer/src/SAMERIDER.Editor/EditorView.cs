@@ -1172,15 +1172,16 @@ public sealed partial class EditorView : UserControl, IEditorDialogPresenter
 
             var sizeChanged = width != _project.CellWidth || height != _project.CellHeight;
             ResizeAnchor? anchor = ResizeAnchor.TopLeft;
+            int? verticalCropBefore = null;
             if ((sizeChanged || suggestedResize is not null) && _project.Cells.Count > 0)
             {
                 var sampleCell = _project.Cells.OrderBy(cell => cell.Y).ThenBy(cell => cell.X).First();
                 var projectToAnalyze = _project.DeepClone();
                 var sampleSource = GetSourceBitmap(sampleCell) ?? throw new InvalidOperationException($"画像の読み込みに失敗しました: {sampleCell.AssetPath}");
-                Bitmap RenderResizedSample(int targetWidth, int targetHeight, ResizeAnchor resizeAnchor)
+                Bitmap RenderResizedSample(int targetWidth, int targetHeight, ResizeAnchor resizeAnchor, int? verticalCropBefore)
                 {
                     var previewProject = projectToAnalyze.DeepClone();
-                    SpriteImageService.ResizeCells(previewProject, targetWidth, targetHeight, resizeAnchor);
+                    SpriteImageService.ResizeCells(previewProject, targetWidth, targetHeight, resizeAnchor, verticalCropBefore);
                     var previewCell = previewProject.Cells.First(cell => cell.X == sampleCell.X && cell.Y == sampleCell.Y);
                     return CreateBitmap(SpriteImageService.RenderCellThumbnail(previewProject, previewCell, sampleSource.Bitmap, 420,
                         sampleSource.ScaleX, sampleSource.ScaleY));
@@ -1196,6 +1197,7 @@ public sealed partial class EditorView : UserControl, IEditorDialogPresenter
                 width = resizeSettings.Value.CellWidth;
                 height = resizeSettings.Value.CellHeight;
                 anchor = resizeSettings.Value.Anchor;
+                verticalCropBefore = resizeSettings.Value.VerticalCropBefore;
             }
             if (anchor is null) { SyncFields(); return; }
             sizeChanged = width != _project.CellWidth || height != _project.CellHeight;
@@ -1203,7 +1205,7 @@ public sealed partial class EditorView : UserControl, IEditorDialogPresenter
             PushUndo();
             try
             {
-                SpriteImageService.ResizeCells(_project, width, height, anchor.Value);
+                SpriteImageService.ResizeCells(_project, width, height, anchor.Value, verticalCropBefore);
                 MarkDirty();
                 ResetOffsetBatch();
                 SyncFields();

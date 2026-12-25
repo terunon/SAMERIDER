@@ -315,6 +315,9 @@ public static class SpriteImageService
     }
 
     public static void ResizeCells(SpriteProject project, int newWidth, int newHeight, ResizeAnchor anchor)
+        => ResizeCells(project, newWidth, newHeight, anchor, null);
+
+    public static void ResizeCells(SpriteProject project, int newWidth, int newHeight, ResizeAnchor anchor, int? verticalCropBefore)
     {
         if (newWidth <= 0 || newHeight <= 0) throw new ArgumentOutOfRangeException(nameof(newWidth));
         var (anchorX, anchorY) = GetAnchorPosition(anchor);
@@ -324,7 +327,10 @@ public static class SpriteImageService
             var currentBounds = cell.SourceRect;
             cell.SourceClipRect ??= currentBounds;
             var deltaX = (int)Math.Floor((currentBounds.Width - newWidth) * anchorX);
-            var deltaY = (int)Math.Floor((currentBounds.Height - newHeight) * anchorY);
+            var maximumVerticalCrop = Math.Max(0, currentBounds.Height - newHeight);
+            if (verticalCropBefore is { } cropBefore && (cropBefore < 0 || cropBefore > maximumVerticalCrop))
+                throw new ArgumentOutOfRangeException(nameof(verticalCropBefore), "縦方向の切り取り位置がセル範囲外です。");
+            var deltaY = verticalCropBefore ?? (int)Math.Floor((currentBounds.Height - newHeight) * anchorY);
             cell.SourceRect = new PixelRect(checked(currentBounds.X + deltaX), checked(currentBounds.Y + deltaY), newWidth, newHeight);
         }
         next.CellWidth = newWidth;

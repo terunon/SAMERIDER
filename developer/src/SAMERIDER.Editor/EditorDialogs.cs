@@ -650,9 +650,9 @@ internal static class Dialogs
         return await window.ShowDialog<bool?>(owner);
     }
 
-    public static async Task<(ResizeAnchor Anchor, int CellWidth, int CellHeight)?> PickResizeSettingsAsync(
+    public static async Task<(ResizeAnchor Anchor, int CellWidth, int CellHeight, int? VerticalCropBefore)?> PickResizeSettingsAsync(
         Control owner, int currentCellWidth, int currentCellHeight, int initialCellWidth, int initialCellHeight,
-        int columns, int rows, ResizeAnchor initialAnchor, Func<int, int, ResizeAnchor, Bitmap> renderSampleCell,
+        int columns, int rows, ResizeAnchor initialAnchor, Func<int, int, ResizeAnchor, int?, Bitmap> renderSampleCell,
         Func<int, CancellationToken, Task<SAMERIDER.Core.Models.PixelRect?>> findCommonOpaqueBoundsAsync)
     {
         var window = new EditorDialogWindow { Title = "セルサイズの変更", Width = 560, SizeToContent = SizeToContent.Height, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterOwner };
@@ -789,6 +789,7 @@ internal static class Dialogs
         var isTransparentAnalysisInProgress = false;
         var isWindowClosed = false;
         var transparentTrimRequestVersion = 0;
+        int? transparentTrimCropBefore = null;
 
         void UpdatePreview()
         {
@@ -804,7 +805,7 @@ internal static class Dialogs
 
             var (anchorX, anchorY) = GetAnchorFactors(previewAnchor);
             var deltaX = (int)Math.Floor((currentCellWidth - targetWidth) * anchorX);
-            var deltaY = (int)Math.Floor((currentCellHeight - targetHeight) * anchorY);
+            var deltaY = transparentTrimCropBefore ?? (int)Math.Floor((currentCellHeight - targetHeight) * anchorY);
             var isAddingX = targetWidth > currentCellWidth;
             var isAddingY = targetHeight > currentCellHeight;
             var oldBounds = new Rect(isAddingX ? -deltaX : 0, isAddingY ? -deltaY : 0, currentCellWidth, currentCellHeight);
@@ -816,7 +817,7 @@ internal static class Dialogs
 
             var canvasWidth = targetWidth * scale;
             var canvasHeight = targetHeight * scale;
-            var nextSampleImage = renderSampleCell(targetWidth, targetHeight, previewAnchor);
+            var nextSampleImage = renderSampleCell(targetWidth, targetHeight, previewAnchor, transparentTrimCropBefore);
             var previousSampleImage = sampleView.Source as Bitmap;
             sampleView.Source = nextSampleImage;
             previousSampleImage?.Dispose();
@@ -902,13 +903,15 @@ internal static class Dialogs
                 }
                 var bounds = await commonOpaqueBoundsTask;
                 if (isWindowClosed || requestVersion != transparentTrimRequestVersion || trimTransparentCheckBox.IsChecked != true) return;
-                var (anchorX, anchorY) = GetAnchorFactors(anchor);
+                var (anchorX, _) = GetAnchorFactors(anchor);
                 var width = bounds is { } opaqueBounds
                     ? GetTrimmedDimension(currentCellWidth, opaqueBounds.X, opaqueBounds.X + opaqueBounds.Width, anchorX)
                     : 1;
-                var height = bounds is { } opaqueHeightBounds
-                    ? GetTrimmedDimension(currentCellHeight, opaqueHeightBounds.Y, opaqueHeightBounds.Y + opaqueHeightBounds.Height, anchorY)
-                    : 1;
+                var height = bounds is { } opaqueHeightBounds ? opaqueHeightBounds.Height : 1;
+                var totalVerticalCrop = currentCellHeight - height;
+                transparentTrimCropBefore = bounds is { } trimmedBounds && totalVerticalCrop > 0
+                    ? trimmedBounds.Y
+                    : null;
                 widthInput.Text = width.ToString();
                 heightInput.Text = height.ToString();
                 var trimmedWidth = currentCellWidth - width;
@@ -1039,6 +1042,7 @@ internal static class Dialogs
                 transparentAnalysisCancellation = new CancellationTokenSource();
                 commonOpaqueBoundsTask = null;
                 commonOpaqueBoundsThreshold = null;
+                transparentTrimCropBefore = null;
                 isTransparentAnalysisInProgress = false;
                 trimAmountLabel.IsVisible = false;
                 widthInput.IsEnabled = true;
@@ -1053,11 +1057,11 @@ internal static class Dialogs
         };
 
         var cancel = CenteredButton("キャンセル", 100, isCancel: true);
-        (ResizeAnchor Anchor, int CellWidth, int CellHeight)? selected = null;
+        (ResizeAnchor Anchor, int CellWidth, int CellHeight, int? VerticalCropBefore)? selected = null;
         ok.Click += (_, _) =>
         {
             if (!TryReadSize(out var width, out var height)) return;
-            selected = (selectedAnchor, width, height);
+            selected = (selectedAnchor, width, height, transparentTrimCropBefore);
             window.Close(true);
         };
         cancel.Click += (_, _) => window.Close(false);
