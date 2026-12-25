@@ -692,7 +692,7 @@ internal static class Dialogs
         };
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(16, 4, 16, 8), IsVisible = false };
         var ok = CenteredButton("OK", 100, isDefault: true);
-        var previewCanvas = new Canvas { ClipToBounds = true };
+        var previewCanvas = new Canvas { ClipToBounds = true, Background = Brush.Parse("#20262E") };
         var previewFrame = new Border
         {
             BorderBrush = Brush.Parse("#606A78"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4),
@@ -711,8 +711,14 @@ internal static class Dialogs
             BorderBrush = Brush.Parse("#AAB4C0"), BorderThickness = new Thickness(1), Background = Brushes.Transparent,
             IsHitTestVisible = false
         };
+        var currentCellBackground = new Rectangle
+        {
+            Fill = Brush.Parse("#3A4654"), Stroke = Brush.Parse("#8290A0"), StrokeThickness = 1,
+            IsHitTestVisible = false
+        };
         var sampleView = new Image { Source = sampleImage, Stretch = Stretch.Fill, IsHitTestVisible = false };
         var effectCanvas = new Canvas { IsHitTestVisible = false };
+        previewCanvas.Children.Add(currentCellBackground);
         previewCanvas.Children.Add(sampleView);
         previewCanvas.Children.Add(effectCanvas);
         previewCanvas.Children.Add(targetOutline);
@@ -822,6 +828,10 @@ internal static class Dialogs
             previewCanvas.Height = canvasHeight;
             previewFrame.Width = canvasWidth + 2;
             previewFrame.Height = canvasHeight + 2;
+            currentCellBackground.Width = oldBounds.Width * scale;
+            currentCellBackground.Height = oldBounds.Height * scale;
+            Canvas.SetLeft(currentCellBackground, oldBounds.Left * scale);
+            Canvas.SetTop(currentCellBackground, oldBounds.Top * scale);
             sampleView.Width = oldBounds.Width * scale;
             sampleView.Height = oldBounds.Height * scale;
             Canvas.SetLeft(sampleView, oldBounds.Left * scale);
