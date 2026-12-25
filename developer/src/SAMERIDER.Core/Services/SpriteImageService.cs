@@ -321,11 +321,11 @@ public static class SpriteImageService
         var next = project.DeepClone();
         foreach (var cell in next.Cells)
         {
-            var sourceBounds = cell.SourceClipRect ?? cell.SourceRect;
-            cell.SourceClipRect = sourceBounds;
-            var deltaX = (int)Math.Floor((sourceBounds.Width - newWidth) * anchorX);
-            var deltaY = (int)Math.Floor((sourceBounds.Height - newHeight) * anchorY);
-            cell.SourceRect = new PixelRect(checked(sourceBounds.X + deltaX), checked(sourceBounds.Y + deltaY), newWidth, newHeight);
+            var currentBounds = cell.SourceRect;
+            cell.SourceClipRect ??= currentBounds;
+            var deltaX = (int)Math.Floor((currentBounds.Width - newWidth) * anchorX);
+            var deltaY = (int)Math.Floor((currentBounds.Height - newHeight) * anchorY);
+            cell.SourceRect = new PixelRect(checked(currentBounds.X + deltaX), checked(currentBounds.Y + deltaY), newWidth, newHeight);
         }
         next.CellWidth = newWidth;
         next.CellHeight = newHeight;
