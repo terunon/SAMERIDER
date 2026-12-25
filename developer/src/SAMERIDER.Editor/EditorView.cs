@@ -23,7 +23,7 @@ namespace SAMERIDER.Editor;
 
 public sealed partial class EditorView : UserControl, IEditorDialogPresenter
 {
-    private const string ProductName = "SAMERIDER v1.10: Same-sized Raster Image Divider, Editor and Recomposer";
+    private const string ProductName = "SAMERIDER v1.11: Same-sized Raster Image Divider, Editor and Recomposer";
     private const int MAX_UI_SOURCE_DIMENSION = 1024;
     private const int MAX_UI_SOURCE_PIXELS = 4_000_000;
     private const int MAX_CELL_PREVIEW_DIMENSION = 512;
@@ -454,7 +454,7 @@ public sealed partial class EditorView : UserControl, IEditorDialogPresenter
         EditorToolTip.SetTip(overlayControl, "前後のセルまたは選択中セルを重ねて表示");
         var brand = new StackPanel { Spacing = 2, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 4, 2) };
         brand.Children.Add(_brandLogo);
-        brand.Children.Add(new TextBlock { Text = "SAMERIDER v1.10", FontSize = 15, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Right });
+        brand.Children.Add(new TextBlock { Text = "SAMERIDER v1.11", FontSize = 15, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Right });
         var brandTagline = new TextBlock
         {
             Text = "Same-sized Raster Image Divider, Editor and Recomposer", FontSize = 13,

@@ -352,10 +352,15 @@ public static class SpriteImageService
             cancellationToken.ThrowIfCancellationRequested();
             var assetPath = ProjectValidator.ResolveAssetPath(projectDirectory, assetGroup.Key);
             using var source = SKBitmap.Decode(assetPath) ?? throw new InvalidDataException($"画像ファイルを読み込めません: {assetGroup.Key}");
+            using var sourceImage = SKImage.FromBitmap(source);
+            using var rendered = new SKBitmap(project.CellWidth, project.CellHeight, SKColorType.Bgra8888, SKAlphaType.Premul);
+            using var canvas = new SKCanvas(rendered);
+            using var paint = new SKPaint();
             foreach (var cell in assetGroup)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                using var rendered = RenderCell(project, cell, source);
+                canvas.Clear(SKColors.Transparent);
+                DrawCell(canvas, sourceImage, project, cell, 1f, paint);
                 var pixels = (byte*)rendered.GetPixels().ToPointer();
                 var cellLeft = project.CellWidth;
                 var cellTop = project.CellHeight;

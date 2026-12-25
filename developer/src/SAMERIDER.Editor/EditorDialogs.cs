@@ -813,7 +813,7 @@ internal static class Dialogs
             const double originY = 0;
             var extentWidth = Math.Max(currentCellWidth, targetWidth);
             var extentHeight = Math.Max(currentCellHeight, targetHeight);
-            var scale = Math.Min(420 / extentWidth, 250 / extentHeight);
+            var scale = Math.Min(420d / extentWidth, 250d / extentHeight);
             if (!double.IsFinite(scale) || scale <= 0) return;
 
             var canvasWidth = extentWidth * scale;
@@ -893,6 +893,12 @@ internal static class Dialogs
             {
                 if (commonOpaqueBoundsTask is null || commonOpaqueBoundsThreshold != alphaThreshold)
                 {
+                    if (commonOpaqueBoundsTask is not null)
+                    {
+                        transparentAnalysisCancellation?.Cancel();
+                        transparentAnalysisCancellation?.Dispose();
+                        transparentAnalysisCancellation = new CancellationTokenSource();
+                    }
                     commonOpaqueBoundsThreshold = alphaThreshold;
                     commonOpaqueBoundsTask = findCommonOpaqueBoundsAsync(alphaThreshold, transparentAnalysisCancellation!.Token);
                 }
@@ -1030,6 +1036,11 @@ internal static class Dialogs
             else
             {
                 transparentTrimRequestVersion++;
+                transparentAnalysisCancellation?.Cancel();
+                transparentAnalysisCancellation?.Dispose();
+                transparentAnalysisCancellation = new CancellationTokenSource();
+                commonOpaqueBoundsTask = null;
+                commonOpaqueBoundsThreshold = null;
                 isTransparentAnalysisInProgress = false;
                 trimAmountLabel.IsVisible = false;
                 widthInput.IsEnabled = true;
